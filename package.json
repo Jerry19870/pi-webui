@@ -1,0 +1,81 @@
+{
+  "name": "pi-webui",
+  "version": "1.2.1",
+  "description": "调用 pi SDK 的 Web 界面（聊天式 Coding Agent）",
+  "author": "pi-webui",
+  "type": "module",
+  "private": true,
+  "main": "electron/main.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "start:web": "node server.mjs",
+    "app": "electron .",
+    "dist": "electron-builder --win --config.electronDist=node_modules/electron/dist",
+    "dist:dir": "electron-builder --win --dir --config.electronDist=node_modules/electron/dist"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "build": {
+    "appId": "com.pi.webui",
+    "productName": "pi-webui",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "server.mjs",
+      "claude-agent.mjs",
+      "dsh-agent.mjs",
+      "agent-common.mjs",
+      "public/**/*",
+      "app-launchers.mjs"
+    ],
+    "asarUnpack": [
+      "server.mjs",
+      "claude-agent.mjs",
+      "dsh-agent.mjs",
+      "agent-common.mjs",
+      "public/**/*",
+      "node_modules/**/*",
+      "app-launchers.mjs"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "pi-webui",
+      "artifactName": "pi-webui-setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "pi-webui-${version}-portable.${ext}"
+    }
+  }
+}

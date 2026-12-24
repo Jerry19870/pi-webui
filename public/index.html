@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pi Web UI</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">π</div>
+        <div class="brand-text">
+          <h1>pi Web UI</h1>
+          <span id="cwdLabel" title="">工作目录加载中…</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="field">
+          <label for="agentSelect">Agent</label>
+          <select id="agentSelect" title="选择本机已安装的 agent"></select>
+        </div>
+        <div class="field">
+          <label for="modelSelect">模型</label>
+          <select id="modelSelect"></select>
+        </div>
+        <div class="field">
+          <label for="thinkingSelect">思考</label>
+          <select id="thinkingSelect">
+            <option value="off">关</option>
+            <option value="minimal">极低</option>
+            <option value="low">低</option>
+            <option value="medium">中</option>
+            <option value="high">高</option>
+            <option value="xhigh">很高</option>
+            <option value="max">最高</option>
+          </select>
+        </div>
+        <div class="session-wrap">
+          <button class="btn ghost" id="btnSessions" title="会话列表">💬 会话</button>
+          <div class="session-panel" id="sessionPanel" hidden>
+            <div class="session-panel-head">
+              <span>会话列表</span>
+              <button class="mini-btn" id="btnRefreshSessions" title="刷新">刷新</button>
+            </div>
+            <div class="session-list" id="sessionList"></div>
+          </div>
+        </div>
+        <button class="btn ghost" id="btnNewSession" title="新建会话">＋ 新会话</button>
+        <button class="btn ghost" id="btnWorkDir" title="切换工作目录（桌面版）" hidden>📂 工作目录</button>
+        <button class="btn icon-btn" id="btnTheme" title="切换主题">🌙</button>
+        <span class="conn" id="connStatus" title="连接状态"><i></i><em>连接中</em></span>
+      </div>
+    </header>
+
+    <main class="chat" id="chat">
+      <div class="empty" id="emptyState">
+        <div class="empty-logo">π</div>
+        <h2>开始与 pi 对话</h2>
+        <p>这是调用 pi SDK 的 Web 界面。你可以让它读取文件、执行命令、编辑代码。</p>
+        <div class="empty-hints">
+          <span>列出当前目录的文件</span>
+          <span>读取 README.md 并总结</span>
+          <span>检查这个项目的代码质量</span>
+        </div>
+        <p class="empty-tip">支持直接粘贴截图、拖入图片/视频/任意文件，或点 📁 附加整个代码目录</p>
+      </div>
+      <div class="messages" id="messages"></div>
+    </main>
+
+    <footer class="input-bar">
+      <div class="attach-tray" id="attachTray" hidden></div>
+      <div class="input-wrap">
+        <button class="btn icon-btn tool-btn" id="btnAttach" title="添加图片/文件（也可直接粘贴或拖入窗口）">📎</button>
+        <button class="btn icon-btn tool-btn" id="btnFolder" title="附加整个文件夹（用于代码检查与修改）">📁</button>
+        <textarea id="input" rows="1" placeholder="输入消息…Enter 发送，Shift+Enter 换行；可直接粘贴截图或拖入文件，点 📁 附加整个代码目录"></textarea>
+        <button class="btn primary" id="btnSend" title="发送">发送</button>
+        <button class="btn danger" id="btnStop" title="中断当前操作" hidden>■ 停止</button>
+      </div>
+      <div class="input-hint">
+        <span id="statusHint">就绪</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 隐藏的文件选择器 -->
+  <input type="file" id="filePicker" multiple hidden />
+
+  <!-- 拖拽遮罩 -->
+  <div class="drop-overlay" id="dropOverlay" hidden>
+    <div class="drop-inner">
+      <div class="drop-icon">📥</div>
+      <div>松开即可添加图片或文件</div>
+      <div class="drop-sub">文件夹请用 📁 按钮选择（需要绝对路径才能直接修改代码）</div>
+    </div>
+  </div>
+
+  <!-- 文件夹选择器 -->
+  <div class="modal-backdrop" id="folderModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <span>选择要附加的文件夹</span>
+        <button class="mini-btn" id="folderClose" title="关闭">✕</button>
+      </div>
+      <div class="folder-path" id="folderPath">—</div>
+      <div class="folder-toolbar">
+        <button class="mini-btn" id="folderUp">↑ 上一级</button>
+        <button class="mini-btn" id="folderCwd">📌 工作目录</button>
+      </div>
+      <div class="folder-list" id="folderList"></div>
+      <div class="modal-foot">
+        <span class="modal-hint" id="folderHint"></span>
+        <button class="btn ghost" id="folderCancel">取消</button>
+        <button class="btn primary" id="folderPick" disabled>附加此文件夹</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工作目录选择器（桌面版启动时弹出） -->
+  <div class="modal-backdrop" id="workDirModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <span>选择工作目录</span>
+        <button class="mini-btn" id="workDirClose" title="关闭">✕</button>
+      </div>
+      <div class="folder-path" id="workDirPath">—</div>
+      <div class="recent-dirs" id="workDirRecent" hidden></div>
+      <div class="folder-toolbar">
+        <button class="mini-btn" id="workDirUp">↑ 上一级</button>
+        <button class="mini-btn" id="workDirHome">💽 盘符 / 常用位置</button>
+        <button class="mini-btn" id="workDirCurrent">📌 当前工作目录</button>
+      </div>
+      <div class="folder-list" id="workDirList"></div>
+      <div class="modal-foot">
+        <span class="modal-hint" id="workDirHint">agent 的 read/bash/edit/write 将作用于这个目录</span>
+        <button class="btn ghost" id="workDirCancel">取消</button>
+        <button class="btn primary" id="workDirPick" disabled>使用此目录</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
